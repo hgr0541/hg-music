@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بازی خرگوش باهوش - فارسی پایه سوم</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Vazirmatn) -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #1a0f07;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .pond-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .pond-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 237, 213, 0.2);
+            border-radius: 10px;
+        }
+        .pond-scroll::-webkit-scrollbar-thumb {
+            background: rgba(249, 115, 22, 0.5);
+            border-radius: 10px;
+        }
+        @keyframes floatCloud {
+            0% { transform: translateX(110%); }
+            100% { transform: translateX(-110%); }
+        }
+        @keyframes carrotSpin {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(15deg) scale(1.1); }
+        }
+        .animate-cloud-slow { animation: floatCloud 25s linear infinite; }
+        .animate-cloud-fast { animation: floatCloud 15s linear infinite; }
+        .carrot-badge { animation: carrotSpin 3s ease-in-out infinite; }
+        
+        .carrot-pad {
+            box-shadow: 0 10px 20px -3px rgba(124, 45, 18, 0.4), inset 0 -5px 10px rgba(0,0,0,0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .carrot-pad:hover { transform: scale(1.05); }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .carrot-rain {
+            position: absolute;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 md:p-4 overflow-hidden bg-gradient-to-br from-amber-950 via-orange-950 to-stone-950">
+
+    <!-- Main Game Container (Fully Responsive & Optimized for 3rd Graders) -->
+    <div id="app-container" class="relative w-full max-w-md h-full md:h-[95vh] min-h-[660px] bg-orange-50 rounded-none md:rounded-3xl shadow-[0_0_60px_rgba(234,88,12,0.3)] border-0 md:border-4 border-orange-400 overflow-hidden flex flex-col transition-all duration-500">
+        
+        <!-- AUDIO ASSETS (Upbeat playful carrot theme & celebration) -->
+        <audio id="bg-music" loop autoplay>
+            <source src="https://cdn.jsdelivr.net/gh/hgr0541/hg-music@main/instrumentalclip9.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="applause-sound">
+            <source src="https://raw.githubusercontent.com/hgr0541/hg-music/main/children_yay_sound_effect.mp3" type="audio/mpeg">
+        </audio>
+
+
+        <!-- SOUND CONTROL TOP BUTTON -->
+        <button id="sound-toggle" onclick="toggleMusic()" class="absolute top-12 right-3 z-50 bg-white/90 p-3 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform text-lg border border-orange-200">
+            🎵
+        </button>
+
+        <!-- ================= PAGE 1: WELCOME & LESSON SELECTOR ================= -->
+        <div id="page-welcome" class="absolute inset-0 z-40 flex flex-col justify-between items-center p-5 bg-gradient-to-b from-amber-300 via-orange-100 to-amber-50 overflow-y-auto">
+            
+            <!-- Floating Background Clouds -->
+            <div class="absolute top-6 left-0 right-0 h-20 pointer-events-none overflow-hidden">
+                <div class="absolute w-20 h-8 bg-white/80 rounded-full blur-[1px] animate-cloud-slow"></div>
+                <div class="absolute w-28 h-10 bg-white/90 rounded-full blur-[1px] animate-cloud-fast top-5" style="animation-delay: -5s;"></div>
+            </div>
+
+            <!-- Header Info -->
+            <div class="w-full flex flex-col items-center mt-3 z-10">
+                <span class="bg-orange-600 text-white font-black text-base px-4 py-2 rounded-full shadow-md animate-pulse">بازی خرگوش باهوش و تند و تیز 🐰🥕</span>
+                <h1 class="text-orange-800 font-black text-amber-950 mt-2 tracking-wide drop-shadow-sm">طراح اثر : حسین قائدرحمتی</h1>
+                <p class="text-orange-800 text-base mt-1 font-bold">پرش به سمت هویج‌های دانش و یادگیری لغات!</p>
+            </div>
+
+            <!-- Cute Rabbit Hero with Carrot -->
+            <div class="relative flex items-center justify-center my-3 z-10 pointer-events-none">
+                <span class="text-7xl animate-bounce duration-1000">🐰</span>
+                <span class="absolute text-3xl carrot-badge -top-2 right-[-15px]">🥕</span>
+                <span class="absolute text-xl carrot-badge bottom-0 left-[-15px]" style="animation-delay: -1s;">🥕</span>
+            </div>
+
+            <!-- Student Name & Lesson Selection Box -->
+            <div class="w-full bg-white/95 p-4 rounded-2xl shadow-xl border-2 border-orange-200 z-10 space-y-3">
+                <div>
+                    <label for="student-name" class="block text-amber-900 font-black text-xs mb-1 text-right">نام قشنگت رو اینجا بنویس: 👇</label>
+                    <input type="text" id="student-name" placeholder="مثلاً: علی احمدی..." class="w-full px-3.5 py-2.5 border-2 border-orange-300 rounded-xl text-center focus:outline-none focus:border-orange-500 font-bold text-amber-950 text-sm bg-orange-50/50 shadow-inner">
+                    <p id="name-error" class="text-red-500 text-[11px] mt-1 hidden text-center font-bold">لطفاً اول نامت رو وارد کن! 🌸</p>
+                </div>
+
+                <div>
+                    <label for="lesson-select" class="block text-amber-900 font-black text-xs mb-1 text-right">انتخاب درس برای مسابقه: 📚</label>
+                    <select id="lesson-select" class="w-full px-3.5 py-3 border-2 border-orange-300 rounded-xl font-bold text-amber-950 text-sm bg-orange-50/50 focus:outline-none focus:border-orange-500 shadow-inner">
+                        <option value="all">🌟کل درس‌های کتاب</option>
+                        <option value="1">درس ۱: محله‌ی ما</option>
+                        <option value="2">درس ۲: زنگِ ورزش</option>
+                        <option value="3">درس ۳: آسمان آبی، طبیعت پاک</option>
+                        <option value="4">درس ۴: آواز گنجشک</option>
+                        <option value="5">درس ۵: بلدرچین و برزگر</option>
+                        <option value="6">درس ۶: فداکاران</option>
+                        <option value="7">درس ۷: کار نیک</option>
+                        <option value="8">درس ۸: پیراهن بهشتی</option>
+                        <option value="9">درس ۹: بوی نرگس</option>
+                        <option value="10">درس ۱۰: یار مهربان</option>
+                        <option value="11">درس ۱۱: نویسنده‌ی بزرگ</option>
+                        <option value="12">درس ۱۲: ایران عزیز</option>
+                        <option value="14">درس ۱۴: ایران آباد</option>
+                        <option value="15">درس ۱۵: دریا</option>
+                        <option value="16">درس ۱۶: اگر جنگل نباشد</option>
+                        <option value="17">درس ۱۷: چشم‌های آسمان</option>
+                    </select>
+                </div>
+
+                <button onclick="proceedToPreview()" class="w-full bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-black py-3.5 rounded-xl text-base shadow-lg shadow-orange-500/40 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <span>مشاهده پیش‌نمایش لغات و هویج‌ها</span>
+                    <span class="text-xl">🥕</span>
+                </button>
+            </div>
+
+            <div class="text-[10px] text-amber-900/70 font-bold">آموزگار: حسین قائدرحمتی - سوم دبستان</div>
+        </div>
+
+        <!-- ================= PAGE 2: LESSON PREVIEW & STUDY GUIDE ================= -->
+        <div id="page-preview" class="absolute inset-0 z-30 hidden flex flex-col justify-between p-4 bg-gradient-to-b from-amber-50 via-orange-50 to-stone-50 overflow-y-auto">
+            <div class="text-center mt-1">
+                <h2 id="preview-title" class="text-xl font-black text-orange-800">📖 پیش‌نمایش لغات درس</h2>
+                <p class="text-amber-800 text-xs mt-1 font-semibold">کلمات را خوب بخوان تا در مزرعه هویج گم نشوی!</p>
+            </div>
+
+            <!-- Dictionary Flashcards List Container -->
+            <div id="preview-cards-container" class="my-3 flex-1 overflow-y-auto space-y-2 pr-1">
+                <!-- Dynamically populated cards -->
+            </div>
+
+            <div class="mt-3 flex gap-2">
+                <button onclick="backToWelcome()" class="bg-stone-400 hover:bg-stone-500 text-white font-bold py-3.5 px-4 rounded-xl text-sm shadow active:scale-95 transition-all">
+                    ⬅️ بازگشت
+                </button>
+                <button onclick="startGameFromPreview()" class="flex-1 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-black py-3.5 rounded-xl text-base shadow-lg shadow-orange-500/30 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <span>ورود به مزرعه و شروع دویدن!</span>
+                    <span class="text-xl">🐰</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 3: GAMEPLAY SCREEN ================= -->
+        <div id="page-game" class="absolute inset-0 z-20 hidden flex flex-col justify-between bg-amber-100">
+                <!-- دکمه خروج به خانه -->
+                <button onclick="showExitConfirm()" class="absolute top-12 left-3 z-50 bg-white/90 p-3 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform text-lg border border-orange-200">
+                   🏠
+                </button>
+
+            <div id="flash-overlay" class="absolute inset-0 z-30 pointer-events-none transition-all duration-300 opacity-0 bg-red-600/30"></div>
+            <div id="carrot-rain-zone" class="absolute inset-0 z-30 pointer-events-none overflow-hidden"></div>
+
+            <!-- Top Header Stats -->
+            <div class="bg-gradient-to-r from-orange-800 to-amber-900 text-white px-4 py-2.5 flex justify-between items-center shadow-md border-b border-orange-700">
+                <div class="flex flex-col text-right">
+                    <span class="text-[9px] text-orange-200">خرگوش باهوش:</span>
+                    <span id="display-player-name" class="font-bold text-xs text-amber-200">نام</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-black/30 px-3 py-1 rounded-full border border-orange-600/40">
+                    <span class="text-xs">⏱️</span>
+                    <span id="global-timer" class="font-mono font-bold text-xs text-yellow-300">10:00</span>
+                </div>
+                <div class="flex flex-col text-left">
+                    <span class="text-[9px] text-orange-200">هویج‌ها:</span>
+                    <span id="score-text" class="font-bold text-xs text-yellow-300">🥕 0 از 0</span>
+                </div>
+               
+
+            </div>
+
+            <!-- Feedback Banner -->
+            <div id="feedback-banner" class="hidden absolute top-16 left-4 right-4 z-40 bg-white/95 border-2 rounded-2xl p-3 shadow-2xl text-center transform transition-all duration-300">
+                <p id="feedback-msg" class="font-black text-sm"></p>
+            </div>
+
+            <!-- Carrot Farm Path Area (Vertical Scroll) -->
+            <div id="pond-container" class="pond-scroll relative flex-1 bg-gradient-to-b from-amber-200 via-orange-300 to-amber-700 overflow-y-auto overflow-x-hidden p-4 flex flex-col-reverse items-center gap-12" style="background-image: radial-gradient(circle, rgba(234,88,12,0.15) 10%, transparent 11%), radial-gradient(circle, rgba(180,83,9,0.15) 10%, transparent 11%); background-size: 24px 24px;">
+                
+                <div class="absolute bottom-4 left-3 text-3xl opacity-50 pointer-events-none">🌿</div>
+                <div class="absolute bottom-20 right-3 text-3xl opacity-50 pointer-events-none">🌿</div>
+
+                <div id="pond-path" class="w-full relative h-[1800px]"></div>
+
+                <div id="rabbit-avatar" class="absolute z-25 w-14 h-14 bg-white rounded-full flex items-center justify-center text-3xl shadow-2xl border-3 border-orange-500 transition-all duration-700 pointer-events-none" style="transform: translate(-50%, -50%);">
+                    🐰
+                </div>
+            </div>
+
+            <!-- Interactive Question Panel (Redesigned larger and super responsive for 3rd graders) -->
+            <div id="question-panel" class="bg-white rounded-t-3xl shadow-[0_-15px_30px_rgba(0,0,0,0.2)] border-t-4 border-orange-400 p-4 relative z-30 flex flex-col justify-between">
+                <div>
+                    <div class="w-full h-2 bg-orange-100 rounded-full overflow-hidden mb-2">
+                        <div id="question-progress" class="h-full bg-orange-500 transition-all duration-100 ease-linear" style="width: 100%;"></div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span id="question-category" class="bg-orange-100 text-orange-900 font-black text-[11px] px-3 py-0.5 rounded-full border border-orange-200">مرحله سوال</span>
+                        <span class="text-xs font-bold text-amber-800">فرصت پاسخگویی 🥕</span>
+                    </div>
+
+                    <h3 id="question-title" class="text-center font-black text-amber-950 text-base md:text-lg mb-3.5 leading-relaxed bg-orange-50/70 p-2.5 rounded-xl border border-orange-100 shadow-inner">کلمه معنی...</h3>
+                </div>
+
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 4: RESULT SCREEN ================= -->
+        <div id="page-result" class="absolute inset-0 z-30 hidden flex flex-col justify-between items-center p-5 bg-gradient-to-b from-amber-300 via-orange-200 to-amber-300 overflow-y-auto">
+            
+            <div class="w-full flex flex-col items-center mt-3">
+                <span class="text-6xl animate-bounce">🏆🐰</span>
+                <h1 class="text-xl font-black text-amber-950 mt-1">پایان مسابقه خرگوش باهوش!</h1>
+                <p id="result-student-name" class="text-orange-900 font-bold text-sm mt-0.5">قهرمان: علی</p>
+            </div>
+
+            <div class="my-3 flex flex-col items-center">
+                <div class="w-36 h-36 rounded-full bg-white shadow-2xl flex flex-col justify-center items-center border-8 border-orange-500">
+                    <span id="result-percent" class="text-4xl font-black text-orange-700">100%</span>
+                    <span id="result-fraction" class="text-xs font-bold text-amber-900 mt-1">۲۰ هویج خوشمزه جمع کردی</span>
+                </div>
+            </div>
+
+            <div class="w-full bg-white/95 p-4 rounded-2xl shadow-xl border-2 border-orange-300 text-center relative mt-1">
+                <div class="absolute -top-5 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full border-2 border-orange-300 overflow-hidden bg-white shadow-md flex items-center justify-center text-lg font-bold bg-amber-900 text-white">
+                    👨‍🏫
+                </div>
+                <h3 class="text-orange-900 font-black text-xs mt-4">پیام آموزگار (حسین قائدرحمتی):</h3>
+                <p id="teacher-message" class="text-amber-950 font-bold text-sm mt-1.5 leading-relaxed">
+                    «عملکردت عالی بود!»
+                </p>
+            </div>
+
+            <button onclick="restartGame()" class="w-full mt-3 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-black py-3.5 rounded-xl text-base shadow-lg shadow-orange-600/30 active:scale-95 transition-all flex items-center justify-center gap-2">
+                <span>انتخاب درس دیگر و مسابقه جدید</span>
+                <span class="text-lg">🔄</span>
+            </button>
+
+            <div class="text-[10px] text-amber-900/70 font-semibold mb-1">فارسی سوم دبستان - خرگوش باهوش</div>
+        </div>
+
+
+
+
+          <!-- پنجره تأیید خروج -->
+          <div id="exit-modal" class="absolute inset-0 z-[60] hidden flex items-center justify-center bg-black/50 p-4">
+              <div class="bg-white rounded-3xl p-5 shadow-2xl border-4 border-orange-400 max-w-xs w-full text-center">
+                  <div class="text-5xl mb-3">🐰🥕</div>
+                  <h3 class="font-black text-amber-950 text-base mb-2">می‌خوای از مزرعه هویج خارج بشی؟</h3>
+                  <p class="text-sm text-amber-800 mb-4">پیشرفتت ذخیره نمی‌شه و به صفحه اول برمی‌گردی.</p>
+        
+                  <div class="flex gap-2">
+                      <button onclick="hideExitConfirm()" class="flex-1 bg-stone-300 hover:bg-stone-400 text-stone-800 font-bold py-3 rounded-xl active:scale-95 transition-all">
+                          نه، ادامه بده
+                      </button>
+                      <button onclick="exitToHome()" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-black py-3 rounded-xl active:scale-95 transition-all">
+                          بله، خارج شو
+                      </button>
+                  </div>
+              </div>
+          </div>
+
+
+
+    </div>
+
+    <!-- JAVASCRIPT ENGINE -->
+    <script>
+        // Full Grade 3 Persian Dictionary Database categorized by lesson
+        const lessonsData = {
+      // ---------- درس ۱: محله‌ی ما ----------
+            "1": [
+                { word: "انتها", type: "هم‌معنی", answer: "آخر - پایان", options: ["آخر - پایان", "وسط - میان"] },
+                { word: "بوستان", type: "هم‌معنی", answer: "پارک", options: ["پارک", "بیابان"] },
+                { word: "بغل", type: "هم‌معنی", answer: "آغوش - میان دو دست", options: ["آغوش - میان دو دست", "دوری و فاصله"] },
+                { word: "خاطرات", type: "هم‌معنی", answer: "یادها - خاطره‌ها", options: ["یادها - خاطره‌ها", "آینده‌ها"] },
+                { word: "مقابل", type: "هم‌معنی", answer: "روبه‌رو - جلو", options: ["روبه‌رو - جلو", "پشت سر"] },
+                { word: "درون", type: "هم‌معنی", answer: "داخل", options: ["داخل", "خارج"] },
+                { word: "شروع", type: "هم‌معنی", answer: "آغاز", options: ["آغاز", "پایان"] },
+                { word: "عظمت", type: "هم‌معنی", answer: "بزرگی", options: ["بزرگی", "کوچکی"] },
+                { word: "محله", type: "هم‌معنی", answer: "قسمتی از یک شهر یا روستا", options: ["قسمتی از یک شهر یا روستا", "بیابان دور"] },
+                { word: "قنادی", type: "هم‌معنی", answer: "شیرینی‌فروشی", options: ["شیرینی‌فروشی", "نانوایی"] },
+                { word: "بازارچه", type: "هم‌معنی", answer: "بازار کوچک", options: ["بازار کوچک", "شهر بزرگ"] },
+                { word: "صمیمی", type: "هم‌معنی", answer: "همدل و مهربان", options: ["همدل و مهربان", "سرد و خشن"] },
+                { word: "ثبت‌نام", type: "هم‌معنی", answer: "نوشتن اسم - نام‌نویسی", options: ["نوشتن اسم - نام‌نویسی", "پاک کردن اسم"] },
+                { word: "نگران", type: "هم‌معنی", answer: "دلواپس", options: ["دلواپس", "خونسرد"] },
+                { word: "خیال", type: "هم‌معنی", answer: "فکر", options: ["فکر", "واقعیت"] },
+                { word: "دکان", type: "هم‌معنی", answer: "مغازه", options: ["مغازه", "کارخانه"] },
+                { word: "ناراحت", type: "هم‌معنی", answer: "غمگین", options: ["غمگین", "شادمان"] },
+                { word: "عادت", type: "هم‌معنی", answer: "آنچه بر اثر تکرار رفتار همیشگی شود", options: ["آنچه بر اثر تکرار رفتار همیشگی شود", "کار ناگهانی"] },
+                { word: "فیروزه‌ای", type: "هم‌معنی", answer: "به رنگ فیروزه - آبی متمایل به سبز", options: ["به رنگ فیروزه - آبی متمایل به سبز", "رنگ قرمز"] },
+                { word: "سنجاقک", type: "هم‌معنی", answer: "حشره ای زیبا و تندپرواز", options: ["حشره ای زیبا و تندپرواز", "پرنده ای زیبا"]},
+                { word: "اطراف", type: "هم‌معنی", answer: "دور و بر", options: ["دور و بر", "مرکز"] },
+                { word: "کینه", type: "هم‌معنی", answer: "دشمنی کسی را در دل داشتن", options: ["دشمنی کسی را در دل داشتن", "دوستی"] },
+                { word: "لحظه", type: "هم‌معنی", answer: "زمان", options: ["زمان", "همیشه"] },
+                { word: "تیم", type: "هم‌معنی", answer: "گروه", options: ["گروه", "فرد"] },
+                { word: "محل", type: "هم‌معنی", answer: "جا", options: ["جا", "آسمان"] },
+                { word: "برگزار", type: "هم‌معنی", answer: "برپا - انجام", options: ["برپا - انجام", "تعطیل"] },
+                { word: "بعضی", type: "هم‌معنی", answer: "تعدادی", options: ["تعدادی", "همه"] },
+                { word: "آشنا", type: "متضاد", answer: "غریب", options: ["غریب", "دوست"] },
+                { word: "انتها", type: "متضاد", answer: "ابتدا", options: ["ابتدا", "پایان"] },
+                { word: "بیمار", type: "متضاد", answer: "سالم", options: ["سالم", "خسته"] },
+                { word: "با دقت", type: "متضاد", answer: "بی دقت", options: ["بی دقت", "دقیق"] },
+                { word: "آغاز", type: "متضاد", answer: "پایان", options: ["پایان", "شروع"] },
+                { word: "مفید", type: "متضاد", answer: "مضر", options: ["مضر", "خوب"] },
+                { word: "وسایل", type: "هم‌خانواده", answer: "وسیله", options: ["وسیله", "وصل"] },
+                { word: "خارج", type: "هم‌خانواده", answer: "خروج", options: ["خروج", "ورود"] },
+                { word: "حساس", type: "هم‌خانواده", answer: "حس", options: ["حس", "وسواس"] },
+                { word: "خاطرات", type: "هم‌خانواده", answer: "خاطره", options: ["خاطره", "یاد ها"] },
+                { word: "محله", type: "هم‌خانواده", answer: "محل", options: ["محل", "محلات"] },
+                { word: "عظمت", type: "هم‌خانواده", answer: "عظیم", options: ["عظیم", "کوچک"] }
+            ],
+ // ---------- درس ۲: زنگِ ورزش ----------
+            "2": [
+                { word: "آغاز", type: "هم‌معنی", answer: "شروع", options: ["شروع", "پایان"] },
+                { word: "پیوسته", type: "هم‌معنی", answer: "پی در پی - به دنبال هم", options: ["پی در پی - به دنبال هم", "جدا از هم"] },
+                { word: "نرم نرمک", type: "هم‌معنی", answer: "آرام آرام - آهسته", options: ["آرام آرام - آهسته", "تند و سریع"] },
+                { word: "ماهرانه", type: "هم‌معنی", answer: "با مهارت", options: ["با مهارت", "بدون دقت"] },
+                { word: "دهانه", type: "هم‌معنی", answer: "لبه - ورودی هر چیز", options: ["لبه - ورودی هر چیز", "انتها"] },
+                { word: "شبیه", type: "هم‌معنی", answer: "مانند - مثل", options: ["مانند - مثل", "متفاوت"] },
+                { word: "حکیم", type: "هم‌معنی", answer: "انسان خردمند و دانا", options: ["انسان خردمند و دانا", "نادان"] },
+                { word: "جلب نظر کردن", type: "هم‌معنی", answer: "جلب توجه کردن", options: ["جلب توجه کردن", "نادیده گرفتن"] },
+                { word: "بحث", type: "هم‌معنی", answer: "گفت و گو", options: ["گفت و گو", "سکوت"] },
+                { word: "جنب و جوش", type: "هم‌معنی", answer: "تلاش و جنبش", options: ["تلاش و جنبش", "آرامش"] },
+                { word: "بیشه", type: "هم‌معنی", answer: "جنگل", options: ["جنگل", "بیابان"] },
+                { word: "موضوع", type: "هم‌معنی", answer: "آنچه درباره آن گفت و گو می‌شود", options: ["آنچه درباره آن گفت و گو می‌شود", "حاشیه"] },
+                { word: "صنوبر", type: "هم‌معنی", answer: "نام درختی زیبا - نامی برای دختران", options: ["نام درختی زیبا - نامی برای دختران", "نام پسرانه"] },
+                { word: "مربی", type: "هم‌معنی", answer: "فردی که چیزی یاد می‌دهد", options: ["فردی که چیزی یاد می‌دهد", "شاگرد"] },
+                { word: "حیرت", type: "هم‌معنی", answer: "شگفتی - تعجب", options: ["شگفتی - تعجب", "سادگی"] },
+                { word: "مخصوص", type: "هم‌معنی", answer: "ویژه", options: ["ویژه", "معمولی"] },
+                { word: "هنگام", type: "هم‌معنی", answer: "موقع - وقت", options: ["موقع - وقت", "همیشه"] },
+                { word: "تنگ", type: "هم‌معنی", answer: "پارچ سفالی یا شیشه ای برای آب", options: ["پارچ سفالی یا شیشه ای برای آب", "لیوان"] },
+                { word: "مأمور", type: "هم‌معنی", answer: "آنکه به فرمان کسی انتخاب شود", options: ["آنکه به فرمان کسی انتخاب شود", "نگهبان"] },
+                { word: "سفال", type: "هم‌معنی", answer: "ظرف یا شیء از خاک", options: ["ظرف یا شیء از خاک", "ظرف شیشه ای"] },
+                { word: "حرفه ای", type: "هم‌معنی", answer: "کسی که در کاری مهارت دارد", options: ["کسی که در کاری مهارت دارد", "پر حرف"] },
+                { word: "بلور", type: "هم‌معنی", answer: "نوعی شیشه شفاف", options: ["نوعی شیشه شفاف", "ظرف فلزی"] },
+                { word: "نزد او", type: "هم‌معنی", answer: "پیش او", options: ["پیش او", "دور از او"] },
+                { word: "بعد", type: "متضاد", answer: "قبل", options: ["قبل", "فردا"] },
+                { word: "بهتر", type: "متضاد", answer: "بدتر", options: ["بدتر", "خوب"] },
+                { word: "پیشرفت", type: "متضاد", answer: "پسرفت", options: ["پسرفت", "پسوند"] },
+                { word: "اصلی", type: "متضاد", answer: "فرعی", options: ["فرعی", "راست"] },
+                { word: "بانظم", type: "متضاد", answer: "بی نظم", options: ["بی نظم", "منظم"] },
+                { word: "مفید", type: "متضاد", answer: "زیان‌آور", options: ["زیان‌آور", "خوب"] },
+                { word: "بیشتر", type: "متضاد", answer: "کمتر", options: ["کمتر", "زیاد"] },
+                { word: "خوب", type: "متضاد", answer: "بد", options: ["بد", "عالی"] },
+                { word: "روز", type: "متضاد", answer: "شب", options: ["شب", "روشن"] },
+                { word: "نزدیک", type: "متضاد", answer: "دور", options: ["دور", "بغل"] },
+                { word: "دوست", type: "متضاد", answer: "دشمن", options: ["دشمن", "رفیق"] },
+                { word: "آغاز", type: "متضاد", answer: "پایان", options: ["پایان", "شروع"] }
+            ],
+ // ---------- درس ۳: آسمان آبی، طبیعت پاک ----------
+            "3": [
+                { word: "گردش علمی", type: "هم‌معنی", answer: "گردش دسته‌جمعی", options: ["گردش دسته‌جمعی", "تنهایی"] },
+                { word: "دامنه کوه", type: "هم‌معنی", answer: "بخش شیب‌دار پایین کوه", options: ["بخش شیب‌دار پایین کوه", "قله کوه"] },
+                { word: "هم‌فکری", type: "هم‌معنی", answer: "با هم درباره موضوعی فکر کردن", options: ["با هم درباره موضوعی فکر کردن", "لجبازی"] },
+                { word: "گزارش", type: "هم‌معنی", answer: "شرح و بیان کارهای انجام‌شده", options: ["شرح و بیان کارهای انجام‌شده", "سکوت"] },
+                { word: "گویا", type: "هم‌معنی", answer: "رسا - روشن و آشکار", options: ["رسا - روشن و آشکار", "مبهم"] },
+                { word: "لذت", type: "هم‌معنی", answer: "حالت خوشایند و خوب", options: ["حالت خوشایند و خوب", "ناراحتی"] },
+                { word: "چشمه", type: "هم‌معنی", answer: "جایی که آب از زیر زمین بیرون بیاید", options: ["جایی که آب از زیر زمین بیرون بیاید", "منبع برق"] },
+                { word: "جوی", type: "هم‌معنی", answer: "گذرگاه باریکی که آب از آن می‌گذرد", options: ["گذرگاه باریکی که آب از آن می‌گذرد", "دریا"] },
+                { word: "عبور کردن", type: "هم‌معنی", answer: "گذشتن - گذر کردن", options: ["گذشتن - گذر کردن", "توقف"] },
+                { word: "محیط", type: "هم‌معنی", answer: "مکان اطراف هر شخص یا چیز", options: ["مکان اطراف هر شخص یا چیز", "مرکز"] },
+                { word: "آلودگی", type: "هم‌معنی", answer: "کثیفی", options: ["کثیفی", "پاکی"] },
+                { word: "اهمیت", type: "هم‌معنی", answer: "باارزش و مهم بودن", options: ["باارزش و مهم بودن", "بی‌اهمیتی"] },
+                { word: "قله", type: "هم‌معنی", answer: "نوک کوه یا تپه", options: ["نوک کوه یا تپه", "دامنه"] },
+                { word: "نگریست", type: "هم‌معنی", answer: "نگاه کرد", options: ["نگاه کرد", "شنید"] },
+                { word: "روان", type: "هم‌معنی", answer: "رونده - جاری", options: ["رونده - جاری", "ساکن"] },
+                { word: "باعث", type: "هم‌معنی", answer: "دلیل - علامت", options: ["دلیل - علامت", "نشاط"] },
+                { word: "نشاط", type: "هم‌معنی", answer: "شادابی - شادی", options: ["شادابی - شادی", "غم"] },
+                { word: "ایزد", type: "هم‌معنی", answer: "خداوند", options: ["خداوند", "امام"] },
+                { word: "طبیعت", type: "هم‌معنی", answer: "بخشی از هستی", options: ["بخشی از هستی", "کوچه"] },
+                { word: "غرق شدن", type: "هم‌معنی", answer: "فرورفتن و خفه شدن در آب", options: ["فرورفتن و خفه شدن در آب", "شنا کردن"] },
+                { word: "پونه ی وحشی", type: "هم‌معنی", answer: "نوعی گیاه خوشبو مانند نعنا", options: ["نوعی گیاه خوشبو مانند نعنا", "نوعی درخت"] },
+                { word: "نماینده", type: "هم‌معنی", answer: "کسی که از طرف شخصی کاری انجام دهد", options: ["کسی که از طرف شخصی کاری انجام دهد", "مدیر"]}, 
+                { word: "آشغال", type: "هم‌معنی", answer: "زباله", options: ["زباله", "تمیزی"] },
+                { word: "بهتر", type: "متضاد", answer: "بدتر", options: ["بدتر", "خوبتر"] },
+                { word: "جلو", type: "متضاد", answer: "عقب", options: ["عقب", "اول"] },
+                { word: "گروهی", type: "متضاد", answer: "فردی", options: ["فردی", "همگی"] },
+                { word: "بیماری", type: "متضاد", answer: "سالم", options: ["سالم", "مریضی"] },
+                { word: "وحشی", type: "متضاد", answer: "اهلی", options: ["اهلی", "خطرناک"] },
+                { word: "گذشته", type: "متضاد", answer: "آینده", options: ["آینده", "حال"] },
+                { word: "آلوده", type: "متضاد", answer: "پاک", options: ["پاک", "کثیف"] },
+                { word: "اول", type: "متضاد", answer: "آخر", options: ["آخر", "وسط"] },
+                { word: "تمیز", type: "متضاد", answer: "کثیف", options: ["کثیف", "مرتب"] },
+                { word: "کوتاه", type: "متضاد", answer: "بلند", options: ["بلند", "پست"] },
+                { word: "خوش‌حال", type: "متضاد", answer: "ناراحت - غمگین", options: ["ناراحت - غمگین", "شاد"] },
+                { word: "شادی", type: "متضاد", answer: "غم - ناراحتی", options: ["غم - ناراحتی", "شادی"] },
+                { word: "آموزش", type: "هم‌خانواده", answer: "آموزشگاه", options: ["آموزشگاه", "معلم"] },
+                { word: "نظم", type: "هم‌خانواده", answer: "ناظم", options: ["ناظم", "ناظر"] },
+                { word: "عبور", type: "هم‌خانواده", answer: "عابر", options: ["عابر", "رهگذر"] },
+                { word: "علمی", type: "هم‌خانواده", answer: "علوم", options: ["علوم", "پست"] },
+                { word: "عزیز", type: "هم‌خانواده", answer: "عزت", options: ["عزت", "دوست داشتنی"] },
+                { word: "تعجب", type: "هم‌خانواده", answer: "عجیب", options: ["عجیب", "غریب"] },
+                { word: "دوست", type: "هم‌خانواده", answer: "دوستانه", options: ["دوستانه", "رفیق"] },
+                { word: "پاکیزه", type: "هم‌خانواده", answer: "پاک", options: ["پاک", "تمیز"] },
+                { word: "آفریده", type: "هم‌خانواده", answer: "آفریدگار", options: ["آفریدگار", "آفرین"] },
+                { word: "تقسیم", type: "هم‌خانواده", answer: "قسمت", options: ["قسمت", "قسط"] },
+                { word: "طبیعت", type: "هم‌خانواده", answer: "طبیعی", options: ["طبیعی", "پارک"] },
+                { word: "تشکر", type: "هم‌خانواده", answer: "متشکر", options: ["متشکر", "مشکوک"] },
+                { word: "بخشش", type: "هم‌خانواده", answer: "بخشنده", options: ["بخشنده", "درخشش"] },
+                { word: "دانش آموز", type: "هم‌خانواده", answer: "دانشجو", options: ["دانشجو", "شاگرد"] }
+            ],
+            // ---------- درس ۴: آواز گنجشک ----------
+            "4": [
+                { word: "ترقه", type: "هم‌معنی", answer: "نوعی بمب دست ساز کوچک", options: ["نوعی بمب دست ساز کوچک", "ترقی"] },
+                { word: "تشکچه", type: "هم‌معنی", answer: "تشک کوچک", options: ["تشک کوچک", "تخت خواب"] },
+                { word: "زیان", type: "هم‌معنی", answer: "خسارت - ضرر", options: ["خسارت - ضرر", "سود"] },
+                { word: "منتظر", type: "هم‌معنی", answer: "چشم به راه", options: ["چشم به راه", "بی‌تفاوت"] },
+                { word: "احوال‌پرسی", type: "هم‌معنی", answer: "جویای حال افراد شدن", options: ["جویای حال افراد شدن", "بی‌توجهی"] },
+                { word: "مشورت", type: "هم‌معنی", answer: "هم‌فکری با افراد دانا", options: ["هم‌فکری با افراد دانا", "خودسرانه"] },
+                { word: "آلودگی صوتی", type: "هم‌معنی", answer: "صدای آزاردهنده", options: ["صدای آزاردهنده", "صدای بلبل"] },
+                { word: "تعجب", type: "هم‌معنی", answer: "شگفت‌زده شدن - حیرت", options: ["شگفت‌زده شدن - حیرت", "بی‌تفاوتی"] },
+                { word: "عضو", type: "هم‌معنی", answer: "فردی از یک گروه", options: ["فردی از یک گروه", "غریبه"] },
+                { word: "کنجکاوی", type: "هم‌معنی", answer: "علاقه‌مند به دانستن چیزی", options: ["علاقه‌مند به دانستن چیزی", "بی‌خیالی"] },
+                { word: "گوش‌خراش", type: "هم‌معنی", answer: "صدای بلند و آزاردهنده", options: ["صدای بلند و آزاردهنده", "دلنشین"] },
+                { word: "زیان‌آور", type: "هم‌معنی", answer: "موجب آسیب و ضرر", options: ["موجب آسیب و ضرر", "مفید"] },
+                { word: "گوش‌نواز", type: "هم‌معنی", answer: "صدای آرام و دلنشین", options: ["صدای آرام و دلنشین", "گوش‌خراش"] },
+                { word: "کاهش", type: "هم‌معنی", answer: "کم شدن", options: ["کم شدن", "افزایش"] },
+                { word: "سکوت", type: "هم‌معنی", answer: "خاموشی - بی‌صدایی", options: ["خاموشی - بی‌صدایی", "سر و صدا"] },
+                { word: "ناراضی", type: "هم‌معنی", answer: "ناخشنود", options: ["ناخشنود", "راضی"] },
+                { word: "غصه", type: "هم‌معنی", answer: "غم و اندوه", options: ["غم و اندوه", "شادی"] },
+                { word: "زیان آور", type: "متضاد", answer: "مفید", options: ["مفید", "زیان"] },
+                { word: "منظم", type: "متضاد", answer: "بی نظم", options: ["بی نظم", "با نظم"] },
+                { word: "سکوت", type: "متضاد", answer: "سر و صدا", options: ["سر و صدا", "آرامش"] },
+                { word: "وارد", type: "متضاد", answer: "خارج", options: ["خارج", "داخل"] },
+                { word: "آلودگی", type: "متضاد", answer: "پاکیزگی", options: ["پاکیزگی", "کثیفی"] },
+                { word: "کاهش", type: "متضاد", answer: "افزایش", options: ["افزایش", "کاهش"] },
+                { word: "خنده", type: "متضاد", answer: "گریه", options: ["گریه", "شادی"] },
+                { word: "شروع", type: "متضاد", answer: "پایان", options: ["پایان", "آغاز"] },
+                { word: "نظر", type: "هم‌خانواده", answer: "منتظر", options: ["منتظر", "نظم"]  },
+                { word: "انواع", type: "هم‌خانواده", answer: "نوع", options: ["نوع", "تعداد"]  },
+                { word: "شغل", type: "هم‌خانواده", answer: "شاغل", options: ["شاغل", "کار"]  },
+                { word: "نظم", type: "هم‌خانواده", answer: "منظم", options: ["منظم", "نظر"]  }
+            ],
+// ---------- درس ۵: بلدرچین و برزگر ----------
+            "5": [
+                { word: "بلدرچین", type: "هم‌معنی", answer: "نام پرنده‌ای بسیار کوچک", options: ["نام پرنده‌ای بسیار کوچک", "حیوان بزرگ"] },
+                { word: "خویشان", type: "هم‌معنی", answer: "اقوام - نزدیکان", options: ["اقوام - نزدیکان", "غریبه‌ها"] },
+                { word: "کشتزار", type: "هم‌معنی", answer: "مزرعه", options: ["مزرعه", "بیابان خشک"] },
+                { word: "انتظار", type: "هم‌معنی", answer: "چشم به راه بودن", options: ["چشم به راه بودن", "فراموشی"] },
+                { word: "برزگر", type: "هم‌معنی", answer: "دهقان - کشاورز", options: ["دهقان - کشاورز", "پزشک"] },
+                { word: "درو", type: "هم‌معنی", answer: "چیدن گیاهانی مثل گندم", options: ["چیدن گیاهانی مثل گندم", "کاشتن تخم"] },
+                { word: "آشیانه", type: "هم‌معنی", answer: "لانه", options: ["لانه", "خانه بزرگ"] },
+                { word: "داس", type: "هم‌معنی", answer: "وسیله‌ای برای درو کردن", options: ["وسیله‌ای برای درو کردن", "چکش"] },
+                { word: "تیز", type: "متضاد", answer: "کند", options: ["کند", "برنده"] },
+                { word: "فردا", type: "متضاد", answer: "دیروز", options: ["دیروز", "امروز"] },
+                { word: "نگرانی", type: "متضاد", answer: "آرامش", options: ["آرامش", "دلواپسی"] },
+                { word: "ترس", type: "متضاد", answer: "شجاعت", options: ["شجاعت", "بزدلی"] },
+                { word: "خراب", type: "متضاد", answer: "سالم", options: ["سالم", "ویران"] },
+                { word: "زودتر", type: "متضاد", answer: "دیرتر", options: ["دیرتر", "سریع‌تر"] },
+                { word: "خطر", type: "هم‌خانواده", answer: "خطرناک", options: ["خطرناک", "امن"]  },
+                { word: "انتظار", type: "هم‌خانواده", answer: "منتظر", options: ["منتظر", "نظم"]  }
+            ],
+ // ---------- درس ۶: فداکاران ----------
+            "6": [
+                { word: "فداکار", type: "هم‌معنی", answer: "از خود گذشته", options: ["از خود گذشته", "خودخواه"] },
+                { word: "هم‌نوعان", type: "هم‌معنی", answer: "افرادی از یک نوع", options: ["افرادی از یک نوع", "بیگانه"] },
+                { word: "جاودانه", type: "هم‌معنی", answer: "همیشه و جاوید", options: ["همیشه و جاوید", "فانی و زودگذر"] },
+                { word: "غروب", type: "هم‌معنی", answer: "پایان روز و فرارفتن خورشید", options: ["پایان روز و فرارفتن خورشید", "طلوع"] },
+                { word: "رگبار", type: "هم‌معنی", answer: "باران تند و درشت", options: ["باران تند و درشت", "نم‌نم باران"] },
+                { word: "چوب‌دستی", type: "هم‌معنی", answer: "عصا", options: ["عصا", "تیرک"] },
+                { word: "ناودان", type: "هم‌معنی", answer: "لوله آب پشت بام", options: ["لوله آب پشت بام", "حوض"] },
+                { word: "بی‌ادعا", type: "هم‌معنی", answer: "کسی که ادعایی ندارد", options: ["کسی که ادعایی ندارد", "متکبر"] },
+                { word: "افتخارآفرین", type: "هم‌معنی", answer: "کاری که باعث سربلندی شود", options: ["کاری که باعث سربلندی شود", "شرم‌آور"] },
+                { word: "اشتیاق", type: "هم‌معنی", answer: "شوق و علاقه", options: ["شوق و علاقه", "بی‌میلی"] },
+                { word: "پیشروی", type: "هم‌معنی", answer: "به جلو رفتن", options: ["به جلو رفتن", "عقب‌نشینی"] },
+                { word: "واقعه", type: "هم‌معنی", answer: "رویداد - اتفاق", options: ["رویداد - اتفاق", "خیال"] },
+                { word: "طراوت", type: "هم‌معنی", answer: "شادابی", options: ["شادابی", "پژمردگی"] },
+                { word: "دلیرانه", type: "هم‌معنی", answer: "شجاعانه", options: ["شجاعانه", "ترسویانه"] },
+
+                { word: "شریف", type: "هم‌معنی", answer: "بزرگوار - دارای ارزش و اعتبار", options: ["بزرگوار - دارای ارزش و اعتبار", "بزدل"] },
+                { word: "سبب", type: "هم‌معنی", answer: "دلیل", options: ["دلیل", "زیرا"] },
+                { word: "آغوش", type: "هم‌معنی", answer: "بغل - میان دو دست", options: ["بغل - میان دو دست", "روی سر"] },
+                { word: "نارنجک", type: "هم‌معنی", answer: "نوعی بمب دستی", options: ["نوعی بمب دستی", "موشک"] },
+                { word: "فانوس", type: "هم‌معنی", answer: "نوعی چراغ نفت سوز", options: ["نوعی چراغ نفت سوز", "اجاق گاز"] },
+                { word: "مسدود", type: "هم‌معنی", answer: "بسته شده", options: ["بسته شده", "باز شده"] },
+                { word: "سرمشق", type: "هم‌معنی", answer: "الگو", options: ["الگو", "نوشته"] },
+                { word: "به سرعت", type: "هم‌معنی", answer: "با عجله", options: ["با عجله", "بی عجله"] },
+                { word: "ریزش", type: "هم‌معنی", answer: "فرو ریختن", options: ["فرو ریختن", "انباشتن"] },
+                { word: "غبارآلود", type: "هم‌معنی", answer: "هوای پر از گرد و غبار", options: ["هوای پر از گرد و غبار", "هوای بدون غبار"] },
+                { word: "هویزه", type: "هم‌معنی", answer: "نام شهری در استان خوزستان", options: ["نام شهری در استان خوزستان", "نام شهری در استان لرستان"] },
+                { word: "حتمی", type: "هم‌معنی", answer: "قطعی", options: ["قطعی", "اصلاً"] },
+                { word: "پای کوبی", type: "هم‌معنی", answer: "شادی کردن", options: ["شادی کردن", "بازی"] },
+                { word: "افتخار", type: "هم‌معنی", answer: "سربلندی", options: ["سربلندی", "ناامیدی"] },
+                { word: "اشغال", type: "هم‌معنی", answer: "جایی را به زور گرفتن", options: ["جایی را به زور گرفتن", "دعوت شدن"] },
+                { word: "سرد", type: "متضاد", answer: "گرم", options: ["گرم", "یخی"] },
+                { word: "زیر", type: "متضاد", answer: "رو", options: ["رو", "پایین"] },
+                { word: "همیشه", type: "متضاد", answer: "هرگز", options: ["هرگز", "هر روز"] },
+                { word: "بسیار", type: "متضاد", answer: "کم", options: ["کم", "زیاد"] },
+                { word: "به سرعت", type: "متضاد", answer: "به آرامی", options: ["به آرامی", "سریع"] },
+                { word: "حتمی", type: "متضاد", answer: "محال", options: ["محال", "حتماً"] },
+                { word: "پیشروی", type: "متضاد", answer: "عقب‌نشینی", options: ["عقب‌نشینی", "پیشرفت"] },
+                { word: "بزرگ", type: "متضاد", answer: "کوچک", options: ["کوچک", "عظیم"] },
+                { word: "موفقیت", type: "متضاد", answer: "شکست", options: ["شکست", "پیروزی"] },
+                { word: "غروب", type: "متضاد", answer: "طلوع", options: ["طلوع", "غروب"] },
+                { word: "زندگی", type: "متضاد", answer: "مرگ", options: ["مرگ", "حیات"] },
+                { word: "شریف", type: "هم‌خانواده", answer: "اشراف", options: ["اشراف", "شهید"] },
+                { word: "سرعت", type: "هم‌خانواده", answer: "سریع", options: ["سریع", "کند"] },
+                { word: "موفقیت", type: "هم‌خانواده", answer: "موفق", options: ["موفق", "فرق"] },
+                { word: "اشتیاق", type: "هم‌خانواده", answer: "مشتاق", options: ["مشتاق", "ذوق"] },
+                { word: "شهادت", type: "هم‌خانواده", answer: "شهید", options: ["شهید", "مشهور"] },
+                { word: "احترام", type: "هم‌خانواده", answer: "محترم", options: ["محترم", "محرم"] }
+            ],
+// ---------- درس ۷: کار نیک ----------
+            "7": [
+                { word: "جوز", type: "هم‌معنی", answer: "گردو", options: ["گردو", "بادام"]  },
+                { word: "اندر آن", type: "هم‌معنی", answer: "در آن", options: ["درآن", "در این"]  },
+                { word: "بهانه", type: "هم‌معنی", answer: "دلیلی که درست نیست", options: ["دلیلی که درست نیست", "دلیلی که درست است"]  },
+                { word: "عادت", type: "هم‌معنی", answer: "آنچه براثر تکرار رفتار همیشگی شود", options: ["آنچه براثر تکرار رفتار همیشگی شود", "رفتار بد"]  },
+                { word: "گودال", type: "هم‌معنی", answer: "چاله - جای فرورفته", options: ["چاله - جای فرورفته", "تپه"] },
+                { word: "کاموا", type: "هم‌معنی", answer: "نوعی نخ بافتنی", options: ["نوعی نخ بافتنی", "پارچه"] },
+                { word: "ارزن", type: "هم‌معنی", answer: "دانه ریز خوراکی پرندگان", options: ["دانه ریز خوراکی پرندگان", "گندم درشت"] },
+                { word: "صفا", type: "هم‌معنی", answer: "صمیمیت - پاکی", options: ["صمیمیت - پاکی", "کدورت"] },
+                { word: "عاقبت", type: "هم‌معنی", answer: "سرانجام - پایان", options: ["سرانجام - پایان", "آغاز"] },
+                { word: "سرحال", type: "هم‌معنی", answer: "بانشاط", options: ["بانشاط", "خسته"] },
+                { word: "فرمانروا", type: "هم‌معنی", answer: "حاکم", options: ["حاکم", "شهروند"] },
+                { word: "به بار آمدن", type: "هم‌معنی", answer: "میوه دادن - نتیجه دادن", options: ["میوه دادن - نتیجه دادن", "خشک شدن"] },
+                { word: "غصه", type: "هم‌معنی", answer: "غم - اندوه", options: ["غم - اندوه", "شادی"] },
+                { word: "جوانان", type: "متضاد", answer: "پیران", options: ["پیران", "بزرگ"]  },
+                { word: "زندگی", type: "متضاد", answer: "مرگ", options: ["مرگ", "حیات"] },
+                { word: "پیر", type: "متضاد", answer: "جوان", options: ["جوان", "سالخورده"] },
+                { word: "زنده", type: "متضاد", answer: "مرده", options: ["مرده", "زیبا"] },
+                { word: "پر", type: "متضاد", answer: "خالی", options: ["خالی", "لبریز"] },
+                { word: "قوی", type: "متضاد", answer: "ضعیف", options: ["ضعیف", "نیرومند"] },
+                { word: "نرم", type: "متضاد", answer: "سخت - سفت", options: ["سخت - سفت", "لطیف"] },
+                { word: "دقت", type: "هم‌خانواده", answer: "دقیق", options: ["دقیق", "قوی"]  },
+                { word: "مختلف", type: "هم‌خانواده", answer: "اختلاف", options: ["اختلاف", "اختراع"]  },
+                { word: "معلوم", type: "هم‌خانواده", answer: "علوم", options: ["علوم", "مامور"]  },
+                { word: "خبر", type: "هم‌خانواده", answer: "اخبار", options: ["اخبار", "خیر"]  }
+            ],
+ // ---------- درس ۸: پیراهن بهشتی ----------
+            "8": [
+                { word: "غرق شدن", type: "هم‌معنی", answer: "فرورفتن و خفگی در آب", options: ["فرورفتن و خفگی در آب", "شنا کردن"] },
+                { word: "همهمه", type: "هم‌معنی", answer: "سر و صدا - شلوغی", options: ["سر و صدا - شلوغی", "سکوت"] },
+                { word: "جبرئیل", type: "هم‌معنی", answer: "فرشته وحی", options: ["فرشته وحی", "انسان"] },
+                { word: "ضعیف", type: "هم‌معنی", answer: "بی‌حال و ناتوان", options: ["بی‌حال و ناتوان", "قوی"] },
+                { word: "لطیف", type: "هم‌معنی", answer: "نرم و خوشایند", options: ["نرم و خوشایند", "خشن"] },
+                { word: "فوری", type: "هم‌معنی", answer: "سریع", options: ["سریع", "با تأخیر"] },
+                { word: "سکوت", type: "هم‌معنی", answer: "خاموشی", options: ["خاموشی", "سر و صدا"] },
+                { word: "قیام", type: "هم‌معنی", answer: "بلند شدن - ایستادن", options: ["بلند شدن - ایستادن", "نشستن"] },
+                { word: "سعادتمند", type: "هم‌معنی", answer: "خوشبخت", options: ["خوشبخت", "تیره‌روز"] },
+                { word: "عطر", type: "هم‌معنی", answer: "بوی خوش", options: ["بوی خوش", "بوی بد"] },
+                { word: "زمزمه", type: "هم‌معنی", answer: "صدای حرف زدن آهسته", options: ["صدای حرف زدن آهسته", "فریاد"] },
+                { word: "قامت", type: "هم‌معنی", answer: "قد", options: ["قد", "کوتاهی"] },
+                { word: "نیازمند", type: "هم‌معنی", answer: "فقیر - محتاج", options: ["فقیر - محتاج", "ثروتمند"] },
+                { word: "کلام", type: "هم‌معنی", answer: "سخن", options: ["سخن", "سکوت"] },
+                { word: "نو", type: "متضاد", answer: "کهنه", options: ["کهنه", "جدید"] },
+                { word: "لطیف", type: "متضاد", answer: "خشن", options: ["خشن", "نرم"] },
+                { word: "ضعیف", type: "متضاد", answer: "قوی", options: ["قوی", "ناتوان"] },
+                { word: "فقیر", type: "متضاد", answer: "ثروتمند", options: ["ثروتمند", "محتاج"] },
+                { word: "سعادت", type: "هم‌خانواده", answer: "سعید", options: ["سعید", "خوشبختی"] },
+                { word: "لطیف", type: "هم‌خانواده", answer: "لطافت", options: ["لطافت", "نرم"] }
+            ],
+ // ---------- درس ۹: بوی نرگس ----------
+            "9": [
+                { word: "چشم‌نواز", type: "هم‌معنی", answer: "زیبا - قشنگ", options: ["زیبا - قشنگ", "زشت"] },
+                { word: "نغمه", type: "هم‌معنی", answer: "صدای خوش - سرود", options: ["صدای خوش - سرود", "جیغ"] },
+                { word: "خیره شدن", type: "هم‌معنی", answer: "با دقت نگاه کردن", options: ["با دقت نگاه کردن", "نگاه گذرا"] },
+                { word: "زلال", type: "هم‌معنی", answer: "روشن و صاف", options: ["روشن و صاف", "کدر"] },
+                { word: "سرحال", type: "هم‌معنی", answer: "شاد - بانشاط", options: ["شاد - بانشاط", "افسرده"] },
+                { word: "فروغ", type: "هم‌معنی", answer: "روشنایی - نور", options: ["روشنایی - نور", "تاریکی"] },
+                { word: "بی‌انتها", type: "هم‌معنی", answer: "پهناور و بزرگ - بی‌پایان", options: ["پهناور و بزرگ - بی‌پایان", "محدود"] },
+                { word: "دیده", type: "هم‌معنی", answer: "چشم", options: ["چشم", "گوش"] },
+                { word: "قورت", type: "هم‌معنی", answer: "فرو بردن", options: ["فرو بردن", "پس زدن"] },
+                { word: "دلنشین", type: "هم‌معنی", answer: "خوشایند و پسندیده", options: ["خوشایند و پسندیده", "آزاردهنده"] },
+                { word: "بلعید", type: "هم‌معنی", answer: "خورد", options: ["خورد", "تف کرد"] },
+                { word: "غایب", type: "هم‌معنی", answer: "پنهان از چشم", options: ["پنهان از چشم", "حاضر"] },
+                { word: "زیبا", type: "متضاد", answer: "زشت", options: ["زشت", "قشنگ"] },
+                { word: "غایب", type: "متضاد", answer: "حاضر", options: ["حاضر", "پنهان"] },
+                { word: "فروغ", type: "متضاد", answer: "تاریکی", options: ["تاریکی", "نور"] },
+                { word: "برشته", type: "متضاد", answer: "خام - نپخته", options: ["خام - نپخته", "پخته"]  },
+                { word: "بی انتها", type: "متضاد", answer: "محدود", options: ["محدود", "زیاد"]  },
+                { word: "دور", type: "متضاد", answer: "نزدیک", options: ["نزدیک", "دورافتاده"] },
+                { word: "حس", type: "هم‌خانواده", answer: "احساس", options: ["احساس", "احسان"] },
+                { word: "اطراف", type: "هم‌خانواده", answer: "طرف", options: ["طرف", "دور"] },
+                { word: "رنگارنگ", type: "هم‌خانواده", answer: "رنگی", options: ["رنگی", "سیاه"] },
+                { word: "مهدی", type: "هم‌خانواده", answer: "هادی", options: ["هادی", "محمد"] },
+                { word: "منتظر", type: "هم‌خانواده", answer: "نظر", options: ["نظر", "نظم"] },
+                { word: "ظهور", type: "هم‌خانواده", answer: "ظاهر", options: ["ظاهر", "ضامن"] },
+                { word: "طبیعی", type: "هم‌خانواده", answer: "طبیعت", options: ["طبیعت", "عادی"] }
+            ],
+  // ---------- درس ۱۰: یار مهربان ----------
+            "10": [
+                { word: "گشوده‌ای", type: "هم‌معنی", answer: "باز کرده‌ای", options: ["باز کرده‌ای", "بسته‌ای"] },
+                { word: "اغلب", type: "هم‌معنی", answer: "بیشتر", options: ["بیشتر", "گاهی"] },
+                { word: "دوش", type: "هم‌معنی", answer: "شانه انسان - کتف", options: ["شانه انسان - کتف", "دست"] },
+                { word: "موضوع", type: "هم‌معنی", answer: "آنچه درباره آن گفت و گو می‌شود", options: ["آنچه درباره آن گفت و گو می‌شود", "حاشیه"] },
+                { word: "آسیب", type: "هم‌معنی", answer: "صدمه", options: ["صدمه", "سلامت"] },
+                { word: "مراقب", type: "هم‌معنی", answer: "نگهبان - مواظب", options: ["نگهبان - مواظب", "بی‌تفاوت"] },
+                { word: "آزرده", type: "هم‌معنی", answer: "ناراحت", options: ["ناراحت", "خوشحال"] },
+                { word: "صفا", type: "هم‌معنی", answer: "صمیمیت - پاکی", options: ["صمیمیت - پاکی", "کدورت"] },
+                { word: "معمولاً", type: "هم‌معنی", answer: "بیشتر وقت‌ها", options: ["بیشتر وقت‌ها", "هرگز"] },
+                { word: "نغمه", type: "هم‌معنی", answer: "سرود - صدای خوش", options: ["سرود - صدای خوش", "صدای ناهنجار"] },
+                { word: "لذت", type: "هم‌معنی", answer: "حالت خوشایند و خوب", options: ["حالت خوشایند و خوب", "رنج"] },
+                { word: "خیالی", type: "متضاد", answer: "واقعی", options: ["واقعی", "توهمی"] },
+                { word: "باسواد", type: "متضاد", answer: "بی‌سواد", options: ["بی‌سواد", "دانا"] },
+                { word: "سواره", type: "متضاد", answer: "پیاده", options: ["پیاده", "سوار"] },
+                { word: "آشنا", type: "متضاد", answer: "غریب", options: ["غریب", "دوست"] },
+                { word: "نزدیک", type: "متضاد", answer: "دور", options: ["دور", "برابر"] },
+                { word: "دوستی", type: "متضاد", answer: "دشمنی", options: ["دشمنی", "رفاقت"] },
+                { word: "گشوده", type: "متضاد", answer: "بسته", options: ["بسته", "باز"] },
+                { word: "خالص", type: "هم‌خانواده", answer: "اخلاص", options: ["اخلاص", "ناب"]  },
+                { word: "اغلب", type: "هم‌خانواده", answer: "مغلوب", options: ["مغلوب", "قالب"]  },
+                { word: "ضربان", type: "هم‌خانواده", answer: "ضرب", options: ["ضرب", "ذره"]  },
+                { word: "مراقب", type: "هم‌خانواده", answer: "مراقبت", options: ["مراقبت", "اغلب"]  }
+            ],
+// ---------- درس ۱۱: نویسنده‌ی بزرگ ----------
+            "11": [
+                { word: "آرامگاه", type: "هم‌معنی", answer: "قبر، مزار، محل آرامش", options: ["قبر، مزار، محل آرامش", "خانه"]  },
+                { word: "امرا", type: "هم‌معنی", answer: "جمع امیران، فرمانروایان", options: ["جمع امیران، فرمانروایان", "ماموران"]  },
+                { word: "به حاجتی", type: "هم‌معنی", answer: "برای کاری", options: ["برای کاری", "دعا کردن"]  },
+                { word: "بزرگ همت تر", type: "هم‌معنی", answer: "باگذشت تر و بخشنده تر", options: ["باگذشت تر و بخشنده تر", "قد بلند"]  },
+                { word: "فراهم نهاده", type: "هم‌معنی", answer: "آماده کرده", options: ["آماده کرده", "خراب کردن"]  },
+                { word: "پشته", type: "هم‌معنی", answer: "تپه، توده", options: ["تپه، توده", "کوه"]  },
+                { word: "حاجت", type: "هم‌معنی", answer: "نیاز، احتیاج", options: ["نیاز، احتیاج", "غذا"]  },
+                { word: "خلق", type: "هم‌معنی", answer: "آفرینش، مردم", options: ["آفرینش، مردم", "با اخلاق"]  },
+                { word: "احادیث", type: "هم‌معنی", answer: "جمع حدیث، سخنان پیامبران", options: ["جمع حدیث، سخنان پیامبران", "سوره"]  },
+                { word: "هراسان", type: "هم‌معنی", answer: "ترسناک، بیمناک", options: ["ترسناک، بیمناک", "حریص"]  },
+                { word: "خلیفه", type: "هم‌معنی", answer: "جانشین، نماینده", options: ["جانشین، نماینده", "خلافکار"]  },
+                { word: "خواب گزار", type: "هم‌معنی", answer: "کسی که خواب را تعبیر می‌کند", options: ["کسی که خواب را تعبیر می‌کند", "کسی که زیاد می خوابد"]  },
+                { word: "حاتم طایی", type: "هم‌معنی", answer: "شخصی مشهور به بخشندگی", options: ["شخصی مشهور به بخشندگی", "فرد خسیس"] },
+                { word: "خارکن", type: "هم‌معنی", answer: "کسی که کارش کندن خار است", options: ["کسی که کارش کندن خار است", "باغبان"] },
+                { word: "فراهم", type: "هم‌معنی", answer: "آماده کرده", options: ["آماده کرده", "نابود کرده"] },
+                { word: "سماط", type: "هم‌معنی", answer: "سفره", options: ["سفره", "غذا"] },
+                { word: "جوان‌مردی", type: "هم‌معنی", answer: "بخشندگی - مردانگی", options: ["بخشندگی - مردانگی", "پستی"] },
+                { word: "آرامش", type: "هم‌معنی", answer: "آسودگی", options: ["آسودگی", "شلوغی"] },
+                { word: "آثار", type: "هم‌معنی", answer: "نشانه‌ها", options: ["نشانه‌ها", "اصل‌ها"] },
+                { word: "گرد آمدن", type: "هم‌معنی", answer: "جمع شدن", options: ["جمع شدن", "پراکنده شدن"] },
+                { word: "حفظ", type: "هم‌معنی", answer: "نگهبانی - نگهداری", options: ["نگهبانی - نگهداری", "رها کردن"] },
+                { word: "مژده", type: "هم‌معنی", answer: "خبر خوب", options: ["خبر خوب", "خبر بد"] },
+                { word: "زیارت", type: "هم‌معنی", answer: "دیدار مکان‌های مقدس", options: ["دیدار مکان‌های مقدس", "سفر تفریحی"] },
+                { word: "حکایت", type: "هم‌معنی", answer: "سخن کوتاه شامل پند", options: ["سخن کوتاه شامل پند", "دروغ"] },
+                { word: "کامل", type: "متضاد", answer: "ناقص", options: ["ناقص", "تمام"] },
+                { word: "جوان‌مردی", type: "متضاد", answer: "ناجوان‌مردی", options: ["ناجوان‌مردی", "مردانگی"] },
+                { word: "باارزش", type: "متضاد", answer: "بی‌ارزش", options: ["بی‌ارزش", "گران‌بها"] },
+                { word: "حاصل", type: "هم‌خانواده", answer: "محصول", options: ["محصول", "حصیر"] },
+                { word: "احادیث", type: "هم‌خانواده", answer: "حدیث", options: ["حدیث", "سوره"] },
+                { word: "افتخار", type: "هم‌خانواده", answer: "مفتخر", options: ["مفتخر", "فقیر"] },
+                { word: "کامل", type: "هم‌خانواده", answer: "تکمیل", options: ["تکمیل", "تمام"] },
+                { word: "خلق", type: "هم‌خانواده", answer: "خالق", options: ["خالق", "خال"] },
+                { word: "امرا", type: "هم‌خانواده", answer: "امیران", options: ["امیران", "امین"] },
+                { word: "شعر", type: "هم‌خانواده", answer: "شاعر", options: ["شاعر", "خواننده"] },
+                { word: "عمل", type: "هم‌خانواده", answer: "عامل", options: ["عامل", "عمر"] },
+                { word: "سفر", type: "هم‌خانواده", answer: "مسافرت", options: ["مسافرت", "سفینه"] }
+            ],
+// ---------- درس ۱۲: ایران عزیز ----------
+            "12": [
+                { word: "نهراسیم", type: "هم‌معنی", answer: "نترسیم", options: ["نترسیم", "بترسیم"] },
+                { word: "پرورد", type: "هم‌معنی", answer: "پرورش داد", options: ["پرورش داد", "پرورش نداد"] },
+                { word: "فریبا", type: "هم‌معنی", answer: "بسیار زیبا", options: ["بسیار زیبا", "ساده"] },
+                { word: "خلیج", type: "هم‌معنی", answer: "پیش‌رفتگی آب در خشکی", options: ["پیش‌رفتگی آب در خشکی", "کوه بلند"] },
+                { word: "برازنده", type: "هم‌معنی", answer: "مناسب - شایسته", options: ["مناسب - شایسته", "نامناسب"] },
+                { word: "گسترد", type: "هم‌معنی", answer: "پهن کرد", options: ["پهن کرد", "جمع کرد"] },
+                { word: "زادگاه", type: "هم‌معنی", answer: "محل تولد", options: ["محل تولد", "محل سکونت جدید"] },
+                { word: "حریص", type: "هم‌معنی", answer: "طمع‌کار", options: ["طمع‌کار", "قناعت‌پیشه"] },
+                { word: "زرخیز", type: "هم‌معنی", answer: "دارای خاک حاصلخیز", options: ["دارای خاک حاصلخیز", "بی‌آب و علف"] },
+                { word: "می‌ربایند", type: "هم‌معنی", answer: "می‌دزدند", options: ["می‌دزدند", "پس می‌دهند"] },
+                { word: "دل‌انگیز", type: "هم‌معنی", answer: "خوب و زیبا", options: ["خوب و زیبا", "دلگیر"] },
+                { word: "رونق", type: "هم‌معنی", answer: "رواج - فعالیت مفید", options: ["رواج - فعالیت مفید", "کسادی"] },
+                { word: "طمع", type: "هم‌معنی", answer: "حرص - زیاده‌خواهی", options: ["حرص - زیاده‌خواهی", "قناعت"] },
+                { word: "صبور", type: "متضاد", answer: "عجول", options: ["عجول", "با حوصله"] },
+                { word: "باز", type: "متضاد", answer: "بسته", options: ["بسته", "بزرگ"] },
+                { word: "هست", type: "متضاد", answer: "نیست", options: ["نیست", "همیشه"] },
+                { word: "خوب", type: "متضاد", answer: "بد", options: ["بد", "بهتر"] },
+                { word: "حریص", type: "متضاد", answer: "قانع", options: ["قانع", "طمع‌کار"] },
+                { word: "زیبا", type: "متضاد", answer: "زشت", options: ["زشت", "قشنگ"] },
+                { word: "رونق", type: "متضاد", answer: "کسادی", options: ["کسادی", "پیشرفت"] },
+                { word: "عزیز", type: "متضاد", answer: "ذلیل", options: ["ذلیل", "گرامی"] },
+                { word: "مقدس", type: "هم‌خانواده", answer: "قدس", options: ["قدس", "مقصد"]  },
+                { word: "عزیز", type: "هم‌خانواده", answer: "عزت", options: ["عزت", "ذلت"]  },
+                { word: "عاشق", type: "هم‌خانواده", answer: "عشق", options: ["عشق", "علاقه"]  },
+                { word: "صبور", type: "هم‌خانواده", answer: "صابر", options: ["صابر", "نصر"]  },
+                { word: "دانش", type: "هم‌خانواده", answer: "دانشگاه", options: ["دانشگاه", "مدرسه"]  },
+                { word: "حریص", type: "هم‌خانواده", answer: "حرص", options: ["حرص", "حبس"]  },
+                { word: "حافظ", type: "هم‌خانواده", answer: "محافظ", options: ["محافظ", "نگهبان"]  },
+                { word: "خطر", type: "هم‌خانواده", answer: "اخطار", options: ["اخطار", "خبر"]  },
+                { word: "نعمت", type: "هم‌خانواده", answer: "انعام", options: ["انعام", "نفع"]  },
+                { word: "خدمت", type: "هم‌خانواده", answer: "خادم", options: ["خادم", "خاطر"]  }
+            ],
+  // ---------- درس ۱۴: ایران آباد ----------
+            "14": [
+                { word: "سربلندی", type: "هم‌معنی", answer: "احساس افتخار", options: ["احساس افتخار", "بلند"] },
+                { word: "دلاورانه", type: "هم‌معنی", answer: "شجاعانه", options: ["شجاعانه", "ترسویانه"] },
+                { word: "حلوا", type: "هم‌معنی", answer: "خوراکی از آرد و روغن و شکر", options: ["خوراکی از آرد و روغن و شکر", "قند"] },
+                { word: "نخست", type: "هم‌معنی", answer: "آغاز - ابتدا", options: ["آغاز - ابتدا", "پایان"] },
+                { word: "ملی", type: "هم‌معنی", answer: "مربوط به همه مردم کشور", options: ["مربوط به همه مردم کشور", "شخصی"] },
+                { word: "رزمنده", type: "هم‌معنی", answer: "جنگجو - مبارز", options: ["جنگجو - مبارز", "صلح‌طلب"] },
+                { word: "همبستگی", type: "هم‌معنی", answer: "همدلی - اتحاد", options: ["همدلی - اتحاد", "دشمنی"] },
+                { word: "قل خوردن", type: "هم‌معنی", answer: "غلتیدن - چرخیدن", options: ["غلتیدن - چرخیدن", "ایستادن"] },
+                { word: "مرزنشینان", type: "هم‌معنی", answer: "ساکنان مناطق مرزی", options: ["ساکنان مناطق مرزی", "شهرنشینان"] },
+                { word: "دفاع", type: "هم‌معنی", answer: "نگهداری و محافظت", options: ["نگهداری و محافظت", "حمله"] },
+                { word: "با اهمیت", type: "متضاد", answer: "بی اهمیت", options: ["بی اهمیت", "مهم"] },
+                { word: "گذشته", type: "متضاد", answer: "آینده", options: ["آینده", "قبلاً"] },
+                { word: "خوش حالی", type: "متضاد", answer: "ناراحتی", options: ["ناراحتی", "شادی"] },
+                { word: "گروهی", type: "متضاد", answer: "فردی", options: ["فردی", "با هم"] },
+                { word: "جلو", type: "متضاد", answer: "عقب", options: ["عقب", "اول"] },
+                { word: "اصلی", type: "متضاد", answer: "فرعی", options: ["فرعی", "پایه"] },
+                { word: "باارزش", type: "متضاد", answer: "بی‌ارزش", options: ["بی‌ارزش", "مهم"] },
+                { word: "آباد", type: "متضاد", answer: "خراب", options: ["خراب", "سرسبز"] },
+                { word: "شجاعانه", type: "متضاد", answer: "بزدلانه", options: ["بزدلانه", "دلیرانه"] },
+                { word: "حفظ", type: "هم‌خانواده", answer: "حفاظت", options: ["حفاظت", "فراموشی"] },
+                { word: "مناطق", type: "هم‌خانواده", answer: "منطقه", options: ["منطقه", "اتاق"] },
+                { word: "مقدس", type: "هم‌خانواده", answer: "قداست", options: ["قداست", "تقصیر"] },
+                { word: "نظر", type: "هم‌خانواده", answer: "منظور", options: ["منظور", "منظومه"] },
+                { word: "رسم", type: "هم‌خانواده", answer: "رسوم", options: ["رسوم", "رسیدن"] },
+                { word: "مشورت", type: "هم‌خانواده", answer: "مشاوره", options: ["مشاوره", "مشهور"] },
+                { word: "بحث", type: "هم‌خانواده", answer: "مبحث", options: ["مبحث", "حدس"] },
+                { word: "مختلف", type: "هم‌خانواده", answer: "اختلاف", options: ["اختلاف", "اختراع"] },
+                { word: "درس", type: "هم‌خانواده", answer: "تدریس", options: ["تدریس", "کتاب"] },
+                { word: "عمل", type: "هم‌خانواده", answer: "عامل", options: ["عامل", "عامر"] },
+                { word: "معروف", type: "هم‌خانواده", answer: "تعریف", options: ["تعریف", "مشهور"] },
+                { word: "صنعت", type: "هم‌خانواده", answer: "صنایع", options: ["صنایع", "صبحانه"] },
+                { word: "اتحاد", type: "هم‌خانواده", answer: "متحد", options: ["متحد", "اتهام"] }
+            ],
+ // ---------- درس ۱۵: دریا ----------
+            "15": [
+                { word: "افق", type: "هم‌معنی", answer: "کنار آسمان", options: ["کنار آسمان", "زمین"] },
+                { word: "پهناور", type: "هم‌معنی", answer: "گسترده - وسیع", options: ["گسترده - وسیع", "کوچک"] },
+                { word: "بی‌خیال", type: "هم‌معنی", answer: "خونسرد - آرام", options: ["خونسرد - آرام", "نگران"] },
+                { word: "کبود", type: "هم‌معنی", answer: "رنگ آبی تیره", options: ["رنگ آبی تیره", "سرخ"] },
+                { word: "غوطه", type: "هم‌معنی", answer: "فرورفتن در آب", options: ["فرورفتن در آب", "بیرون آمدن"] },
+                { word: "زلال", type: "هم‌معنی", answer: "صاف و روشن", options: ["صاف و روشن", "تاریک"] },
+                { word: "دل‌گشا", type: "هم‌معنی", answer: "خوش‌منظره و باصفا", options: ["خوش‌منظره و باصفا", "دلگیر"] },
+                { word: "گرم", type: "متضاد", answer: "سرد", options: ["سرد", "سوزان"] },
+                { word: "روشن", type: "متضاد", answer: "تاریک", options: ["تاریک", "نورانی"] },
+                { word: "پاک", type: "متضاد", answer: "آلوده - کثیف", options: ["آلوده - کثیف", "تمیز"] },
+                { word: "پیدا", type: "متضاد", answer: "گم", options: ["گم", "آشکار"] },
+                { word: "خنده", type: "متضاد", answer: "گریه", options: ["گریه", "شادی"]  },
+                { word: "خواب", type: "متضاد", answer: "بیدار", options: ["بیدار", "خوابیدن"]  },
+                { word: "نرم", type: "متضاد", answer: "زبر", options: ["زبر", "لطیف"]  },
+                { word: "شاد", type: "متضاد", answer: "ناراحت - غمگین", options: ["ناراحت - غمگین", "خوشحال"]  },
+                { word: "می خیزد", type: "متضاد", answer: "می نشیند", options: ["می نشیند", "بلند می شود"]  },
+                { word: "پیش", type: "متضاد", answer: "پشت", options: ["پشت", "جلو"]  },
+                { word: "پاک", type: "هم‌خانواده", answer: "پاکیزه", options: ["پاکیزه", "تمیز"]  },
+                { word: "لذت", type: "هم‌خانواده", answer: "لذیذ", options: ["لذیذ", "ذلت"]  },
+                { word: "مثل", type: "هم‌خانواده", answer: "مثال", options: ["مثال", "مانند"]  }
+            ],
+// ---------- درس ۱۶: اگر جنگل نباشد ----------
+            "16": [
+                { word: "مواد سمی", type: "هم‌معنی", answer: "موادی که به بدن ضرر می‌رسانند", options: ["موادی که به بدن ضرر می‌رسانند", "موادی که برای بدن مفید هستند"] },
+                { word: "غرش", type: "هم‌معنی", answer: "صدای بلند و ترسناک", options: ["صدای بلند و ترسناک", "نجوا"] },
+                { word: "زوزه", type: "هم‌معنی", answer: "صدای حیوانات", options: ["صدای حیوانات", "آواز"] },
+                { word: "حاشیه", type: "هم‌معنی", answer: "کناره - گوشه", options: ["کناره - گوشه", "مرکز"] },
+                { word: "گسترده", type: "هم‌معنی", answer: "وسیع - بزرگ", options: ["وسیع - بزرگ", "کوچک"] },
+                { word: "فراهم", type: "هم‌معنی", answer: "آماده", options: ["آماده", "ناپدید"] },
+                { word: "ویران", type: "هم‌معنی", answer: "خراب", options: ["خراب", "آباد"] },
+                { word: "آب‌تنی", type: "هم‌معنی", answer: "شنا در آب", options: ["شنا در آب", "خشکی"] },
+                { word: "مژده", type: "هم‌معنی", answer: "خبر خوب", options: ["خبر خوب", "خبر ناگوار"] },
+                { word: "کمین کردن", type: "هم‌معنی", answer: "پنهان شدن برای حمله", options: ["پنهان شدن برای حمله", "آشکار شدن"] },
+                { word: "اکسیژن", type: "هم‌معنی", answer: "گازی لازم برای زنده ماندن", options: ["گازی لازم برای زنده ماندن", "سم"] },
+                { word: "زیبا", type: "متضاد", answer: "زشت", options: ["زشت", "قشنگ"] },
+                { word: "تند", type: "متضاد", answer: "آهسته", options: ["آهسته", "سریع"] },
+                { word: "آغاز", type: "متضاد", answer: "پایان", options: ["پایان", "شروع"] },
+                { word: "دور", type: "متضاد", answer: "نزدیک", options: ["نزدیک", "دور"] },
+                { word: "ویران", type: "متضاد", answer: "آباد", options: ["آباد", "خراب"] },
+                { word: "سکوت", type: "متضاد", answer: "فریاد - همهمه", options: ["فریاد - همهمه", "بی صدا"] },               
+                { word: "شاید", type: "متضاد", answer: "حتماً", options: ["حتماً", "احتمال دارد"] },         
+                { word: "نسیم", type: "متضاد", answer: "توفان", options: ["توفان", "باد"] },
+                { word: "مشغول", type: "متضاد", answer: "بیکار", options: ["بیکار", "شاغل"] },
+                { word: "آینده", type: "متضاد", answer: "گذشته", options: ["گذشته", "بعداً"] },
+                { word: "حاشیه", type: "متضاد", answer: "مرکز - وسط", options: ["مرکز - وسط", "کناره"] },
+                { word: "فایده", type: "متضاد", answer: "ضرر", options: ["ضرر", "سود"] },
+                { word: "معلوم", type: "متضاد", answer: "نامعلوم - نامشخص", options: ["نامعلوم - نامشخص", "مشخص"] },
+                { word: "رقیب", type: "هم‌خانواده", answer: "رقابت", options: ["رقابت", "دوست"] },
+                { word: "مشغول", type: "هم‌خانواده", answer: "شغل", options: ["شغل", "مشکوک"] }
+            ],
+ // ---------- درس ۱۷: چشم‌های آسمان ----------
+            "17": [
+                { word: "لیز خورد", type: "هم‌معنی", answer: "سرخورد - لغزید", options: ["سرخورد - لغزید", "پرید"] },
+                { word: "عنکبوت", type: "هم‌معنی", answer: "نوعی حشره که تار می تند", options: ["نوعی حشره که تار می تند", "نوعی پرنده"] },
+                { word: "باب", type: "هم‌معنی", answer: "بخش - گونه - قسم", options: ["بخش - گونه - قسم", "کوچک"] },
+                { word: "شادمان", type: "هم‌معنی", answer: "خوش حال", options: ["خوش حال", "غمگین"] },
+                { word: "آراسته اند", type: "هم‌معنی", answer: "آرایش کرده اند", options: ["آرایش کرده اند", "خوابیده اند"] },
+                { word: "نورافشانی", type: "هم‌معنی", answer: "چراغانی کردن", options: ["چراغانی کردن", "خاموشی"] },
+                { word: "عظیم", type: "هم‌معنی", answer: "بزرگ", options: ["بزرگ", "کوچک"] },
+                { word: "فضایی", type: "هم‌معنی", answer: "مربوط به فضا", options: ["مربوط به فضا", "زمینی"] },
+                { word: "لغزنده", type: "هم‌معنی", answer: "لیز", options: ["لیز", "سفت"] },
+                { word: "شگفتی", type: "هم‌معنی", answer: "تعجب", options: ["تعجب", "سادگی"] },
+                { word: "شگفت‌انگیز", type: "هم‌معنی", answer: "عجیب", options: ["عجیب", "معمولی"] },
+                { word: "کردگار", type: "هم‌معنی", answer: "خداوند - آفریدگار", options: ["خداوند - آفریدگار", "بنده"] },
+                { word: "توفیق", type: "هم‌معنی", answer: "موفقیت", options: ["موفقیت", "شکست"] },
+                { word: "بی‌نهایت", type: "هم‌معنی", answer: "بی‌پایان", options: ["بی‌پایان", "محدود"] },
+                { word: "می‌جهید", type: "هم‌معنی", answer: "می‌پرید", options: ["می‌پرید", "می‌نشست"] },
+                { word: "آفرینش", type: "هم‌معنی", answer: "آفریدن - خلقت", options: ["آفریدن - خلقت", "نابودی"] },
+                { word: "محافظت", type: "هم‌معنی", answer: "نگهداری", options: ["نگهداری", "رهاسازی"] },
+                { word: "حمد", type: "هم‌معنی", answer: "ستایش - شکرگزاری", options: ["ستایش - شکرگزاری", "شکایت"] },
+                { word: "اشتیاق", type: "هم‌معنی", answer: "شوق و علاقه", options: ["شوق و علاقه", "بی‌میلی"] },
+                { word: "کوچک", type: "متضاد", answer: "بزرگ", options: ["بزرگ", "ریز"] },
+                { word: "فریاد", type: "متضاد", answer: "سکوت", options: ["سکوت", "داد"] },
+                { word: "شب", type: "متضاد", answer: "روز", options: ["روز", "تاریکی"] },
+                { word: "وصل کردن", type: "متضاد", answer: "جدا کردن", options: ["جدا کردن", "پیوند"] },
+                { word: "پر", type: "متضاد", answer: "خالی", options: ["خالی", "زیاد"] },
+                { word: "شادمان", type: "متضاد", answer: "غمگین", options: ["غمگین", "خوش حال"] },
+                { word: "تابستان", type: "متضاد", answer: "زمستان", options: ["زمستان", "گرما"] },
+                { word: "هرگز", type: "متضاد", answer: "همیشه", options: ["همیشه", "هیچ"] },
+                { word: "بالا", type: "متضاد", answer: "پایین", options: ["پایین", "بلند"] },
+                { word: "احوال", type: "هم‌خانواده", answer: "حال", options: ["حال", "حمد"] },
+                { word: "شکل", type: "هم‌خانواده", answer: "اشکال", options: ["اشکال", "نقاشی"] },
+                { word: "معمولاً", type: "هم‌خانواده", answer: "معمولی", options: ["معمولی", "عمدی"] },
+                { word: "عظیم", type: "هم‌خانواده", answer: "عظمت", options: ["عظمت", "بزرگی"] },
+                { word: "اشتیاق", type: "هم‌خانواده", answer: "شوق", options: ["شوق", "شرق"] },
+                { word: "وسیع", type: "هم‌خانواده", answer: "وسعت", options: ["وسعت", "بلند"] },
+                { word: "حمد", type: "هم‌خانواده", answer: "احمد", options: ["احمد", "محرم"] }
+            ]
+        };
+        
+        let highestStepReached = 0;
+        let gameActive = true;
+        // Core App Variables
+        let playerName = "";
+        let selectedLessonKey = "all";
+        let activeQuestionsPool = [];
+        let currentStep = 0;
+        let totalScore = 0;
+        let globalTimerInterval = null;
+        let globalTimeLeft = 600;
+        let questionTimerInterval = null;
+        let questionTimeLeft = 6;
+        let isMusicPlaying = false;
+        let isProcessingAnswer = false;
+
+        const bgMusic = document.getElementById('bg-music');
+        const applauseSound = document.getElementById('applause-sound');
+
+        function playErrorSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140, ctx.currentTime);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                osc.stop(ctx.currentTime + 0.4);
+            } catch (e) {
+                console.log("AudioContext restricted", e);
+            }
+        }
+
+        function toggleMusic() {
+            const btn = document.getElementById('sound-toggle');
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                btn.innerHTML = "🔇";
+                isMusicPlaying = false;
+            } else {
+                bgMusic.play().then(() => {
+                    btn.innerHTML = "🎵";
+                    isMusicPlaying = true;
+                }).catch(err => console.log("Audio play blocked", err));
+            }
+        }
+
+        // Shuffle array helper
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Step 1: Proceed to Preview Page
+        function proceedToPreview() {
+            const nameInput = document.getElementById('student-name');
+            const errorText = document.getElementById('name-error');
+            const lessonSelect = document.getElementById('lesson-select');
+
+            if (!nameInput.value.trim()) {
+                errorText.classList.remove('hidden');
+                return;
+            }
+
+            playerName = nameInput.value.trim();
+            selectedLessonKey = lessonSelect.value;
+            errorText.classList.add('hidden');
+
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                document.getElementById('sound-toggle').innerHTML = "🎵";
+            }).catch(e => console.log('Autoplay handled'));
+
+            buildPreviewCards();
+
+            document.getElementById('page-welcome').classList.add('hidden');
+            document.getElementById('page-preview').classList.remove('hidden');
+        }
+
+        function backToWelcome() {
+            document.getElementById('page-preview').classList.add('hidden');
+            document.getElementById('page-welcome').classList.remove('hidden');
+        }
+
+        // Build Flashcards Preview for the chosen lesson
+        function buildPreviewCards() {
+            const container = document.getElementById('preview-cards-container');
+            container.innerHTML = "";
+
+            let sourceList = [];
+            if (selectedLessonKey === "all") {
+                for (let key in lessonsData) {
+                    sourceList = sourceList.concat(lessonsData[key]);
+                }
+                document.getElementById('preview-title').innerText = "📖 پیش‌نمایش کل لغات کتاب فارسی سوم";
+            } else {
+                sourceList = lessonsData[selectedLessonKey] || lessonsData["1"];
+                const lessonNames = {
+                    "1": "محله‌ی ما", "2": "زنگِ ورزش", "3": "آسمان آبی، طبیعت پاک",
+                    "4": "آواز گنجشک", "5": "بلدرچین و برزگر", "6": "فداکاران",
+                    "7": "کار نیک", "8": "پیراهن بهشتی", "9": "بوی نرگس",
+                    "10": "یار مهربان", "11": "نویسنده‌ی بزرگ", "12": "ایران عزیز",
+                    "14": "ایران آباد", "15": "دریا", "16": "اگر جنگل نباشد", "17": "چشم‌های آسمان"
+                };
+                document.getElementById('preview-title').innerText = `📖 پیش‌نمایش لغات: ${lessonNames[selectedLessonKey] || selectedLessonKey}`;
+            }
+
+            sourceList.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white/95 p-2.5 rounded-xl border border-orange-200 shadow-sm flex justify-between items-center text-xs";
+                card.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="bg-orange-500 text-white font-bold w-5 h-5 rounded-full flex items-center justify-center text-[10px]">${index + 1}</span>
+                        <span class="font-black text-amber-950">${item.word}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[10px] font-bold">${item.type}</span>
+                        <span class="font-bold text-orange-900">${item.answer}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Step 2: Start actual game from preview
+        function startGameFromPreview() {
+            gameActive = true;
+            highestStepReached = 0;
+
+            let sourceList = [];
+            if (selectedLessonKey === "all") {
+                for (let key in lessonsData) {
+                    sourceList = sourceList.concat(lessonsData[key]);
+                }
+            } else {
+                sourceList = lessonsData[selectedLessonKey] || lessonsData["1"];
+            }
+
+            let shuffled = shuffleArray([...sourceList]);
+            activeQuestionsPool = shuffled.slice(0, 20);
+
+            document.getElementById('page-preview').classList.add('hidden');
+            document.getElementById('page-game').classList.remove('hidden');
+            document.getElementById('display-player-name').innerText = playerName;
+
+            generateCarrotMap(activeQuestionsPool.length);
+            startGlobalTimer();
+
+            totalScore = 0;
+            currentStep = 0;
+            updateRabbitPosition();
+            loadQuestion(currentStep);
+        }
+
+        // Generate Carrot Farm Path based on dynamic length (up to 20 stages)
+        function generateCarrotMap(totalLeaves) {
+            const pondPath = document.getElementById('pond-path');
+            pondPath.innerHTML = "";
+            pondPath.style.height = `${Math.max(1300, totalLeaves * 90)}px`;
+            
+            const containerWidth = 320;
+            for (let i = 0; i < totalLeaves; i++) {
+                const angle = (i / (totalLeaves - 1 || 1)) * Math.PI * 3.5;
+                const x = (containerWidth / 2) + Math.sin(angle) * 85; 
+                const y = (i * 85) + 40;
+
+                const pad = document.createElement('div');
+                pad.id = `lily-${i}`;
+                pad.className = "carrot-pad absolute w-14 h-14 bg-gradient-to-br from-orange-400 to-amber-600 rounded-full flex items-center justify-center border-2 border-orange-200 select-none z-10 text-white font-bold text-xs shadow-lg";
+                pad.style.left = `${x}px`;
+                pad.style.bottom = `${y}px`;
+                pad.style.width = "54px";
+                pad.style.height = "54px";
+                
+                const shadow = document.createElement('div');
+                shadow.className = "absolute w-[54px] h-[54px] bg-black/30 rounded-full select-none pointer-events-none";
+                shadow.style.left = `${x + 6}px`;
+                shadow.style.bottom = `${y - 6}px`;
+
+                const carrotIcon = document.createElement('span');
+                carrotIcon.innerText = "🥕";
+                carrotIcon.className = "absolute -top-2.5 -right-1.5 text-sm carrot-badge";
+                pad.appendChild(carrotIcon);
+
+                const numText = document.createElement('span');
+                numText.innerText = i + 1;
+                numText.className = "text-white drop-shadow font-black text-xs";
+                pad.appendChild(numText);
+
+                pondPath.appendChild(shadow);
+                pondPath.appendChild(pad);
+            }
+        }
+
+        function updateRabbitPosition() {
+            const activePad = document.getElementById(`lily-${currentStep}`);
+            const rabbit = document.getElementById('rabbit-avatar');
+            if (activePad && rabbit) {
+                const leftPos = activePad.style.left;
+                const bottomPos = activePad.style.bottom;
+                
+                rabbit.style.transform = "translate(-50%, -50%) scale(1.4)";
+                
+                setTimeout(() => {
+                    rabbit.style.left = `calc(${leftPos} + 27px)`;
+                    rabbit.style.bottom = `calc(${bottomPos} + 27px)`;
+                }, 50);
+
+                setTimeout(() => {
+                    rabbit.style.transform = "translate(-50%, -50%) scale(1)";
+                }, 700);
+
+                setTimeout(() => {
+                    const pond = document.getElementById('pond-container');
+                    const targetScroll = activePad.offsetTop - pond.offsetHeight / 2;
+                    pond.scrollTo({
+                        top: targetScroll,
+                        behavior: 'smooth'
+                    });
+                }, 100);
+            }
+        }
+
+        function startGlobalTimer() {
+            clearInterval(globalTimerInterval);
+            globalTimeLeft = 600;
+            
+            globalTimerInterval = setInterval(() => {
+                globalTimeLeft--;
+                if (globalTimeLeft <= 0) {
+                    clearInterval(globalTimerInterval);
+                    endGame();
+                    return;
+                }
+                const minutes = Math.floor(globalTimeLeft / 60);
+                const seconds = globalTimeLeft % 60;
+                document.getElementById('global-timer').innerText = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function loadQuestion(stepIndex) {
+            isProcessingAnswer = false;
+            if (stepIndex >= activeQuestionsPool.length) {
+                endGame();
+                return;
+            }
+
+            const q = activeQuestionsPool[stepIndex];
+            
+            document.getElementById('question-category').innerText = `هویج مرحله ${stepIndex + 1} (${q.type})`;
+            document.getElementById('question-title').innerText = `کدام گزینه «${q.type}» واژه «${q.word}» است؟`;
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = "";
+            
+            let randomizedOptions = shuffleArray([...q.options]);
+
+            randomizedOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.className = "option-btn bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-orange-300 hover:border-orange-500 text-amber-950 font-extrabold py-3.5 px-4 rounded-2xl active:scale-95 transition-all text-sm shadow-md text-center flex items-center justify-center";
+                button.innerText = option;
+                button.onclick = () => checkAnswer(option, button);
+                grid.appendChild(button);
+            });
+
+            startQuestionTimer();
+        }
+
+        function startQuestionTimer() {
+            clearInterval(questionTimerInterval);
+            questionTimeLeft = 6;
+            const progress = document.getElementById('question-progress');
+            progress.style.width = "100%";
+            progress.style.backgroundColor = "#ea580c";
+            
+            const tickRate = 50;
+            const steps = (questionTimeLeft * 1000) / tickRate;
+            let currentTick = 0;
+
+            questionTimerInterval = setInterval(() => {
+                currentTick++;
+                const widthPercent = 100 - (currentTick / steps) * 100;
+                progress.style.width = `${widthPercent}%`;
+
+                if (widthPercent < 40) {
+                    progress.style.backgroundColor = "#dc2626";
+                }
+
+                if (currentTick >= steps) {
+                    clearInterval(questionTimerInterval);
+                    handleAnswerFailure("فرصت این هویج تمام شد!");
+                }
+            }, tickRate);
+        }
+
+        function checkAnswer(selectedOption, buttonElement) {
+            if (isProcessingAnswer) return;
+            isProcessingAnswer = true;
+            clearInterval(questionTimerInterval);
+
+            const q = activeQuestionsPool[currentStep];
+            const isCorrect = (selectedOption === q.answer);
+
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+           if (isCorrect) {
+    buttonElement.classList.remove('bg-gradient-to-r', 'from-orange-50', 'to-amber-50', 'border-orange-300');
+    buttonElement.classList.add('bg-orange-500', 'text-white', 'border-orange-600', 'shadow-lg');
+    
+    // فقط اگر این مرحله را برای اولین بار رد می‌کنی امتیاز بده
+    if (currentStep >= highestStepReached) {
+        totalScore++;
+        highestStepReached = currentStep + 1;
+        document.getElementById('score-text').innerText = `🥕 ${totalScore} از ${activeQuestionsPool.length}`;
+    }
+
+    applauseSound.currentTime = 0;
+    applauseSound.play().catch(e => console.log('Audio wait'));
+
+    showCorrectFeedback();
+    triggerCarrotRain();
+
+    setTimeout(() => {
+        currentStep++;
+        if (currentStep < activeQuestionsPool.length) {
+            updateRabbitPosition();
+            loadQuestion(currentStep);
+        } else {
+            endGame();
+        }
+    }, 2800);
+
+            } else {
+                buttonElement.classList.remove('bg-gradient-to-r', 'from-orange-50', 'to-amber-50', 'border-orange-300');
+                buttonElement.classList.add('bg-red-500', 'text-white', 'border-red-600');
+                handleAnswerFailure();
+            }
+        }
+
+        function handleAnswerFailure(timeoutMsg) {
+            clearInterval(questionTimerInterval);
+            isProcessingAnswer = true;
+
+            playErrorSound();
+
+            const flash = document.getElementById('flash-overlay');
+            flash.classList.add('opacity-100');
+            
+            const currentPad = document.getElementById(`lily-${currentStep}`);
+            if (currentPad) currentPad.classList.add('bg-red-500', 'border-red-600');
+
+            const banner = document.getElementById('feedback-banner');
+            const bannerMsg = document.getElementById('feedback-msg');
+            banner.classList.remove('hidden');
+            banner.classList.add('border-red-500', 'bg-red-50');
+            bannerMsg.className = "font-black text-sm text-red-600 leading-relaxed";
+            bannerMsg.innerText = (timeoutMsg || "ای وای اشتباه شد!") + "\nخرگوش باهوش دوباره تلاش می‌کند! 💪🐰";
+
+            setTimeout(() => {
+                if (!gameActive) return;   // اگر از بازی خارج شده‌ایم، هیچ کاری نکن
+
+                flash.classList.remove('opacity-100');
+                banner.classList.add('hidden');
+                banner.classList.remove('border-red-500', 'bg-red-50');
+                if (currentPad) currentPad.classList.remove('bg-red-500', 'border-red-600');
+
+                if (currentStep > 0) {
+                    currentStep--;
+                }
+                
+                updateRabbitPosition();
+                loadQuestion(currentStep);
+            }, 4800);
+        }
+
+        function showCorrectFeedback() {
+            const banner = document.getElementById('feedback-banner');
+            const bannerMsg = document.getElementById('feedback-msg');
+            
+            const encouragingWords = [
+                "آفرین خرگوش باهوش و تند و تیز! 🥕🌟",
+                "عالی بود! هویج رو قاپیدی! 🤩🐰",
+                "هوراااا! سرعت و هوشت عالیه! 🚀",
+                "تو بی‌نظیری! هویج بعدی منتظره! 🥕🎉"
+            ];
+            
+            const randomEncouragement = encouragingWords[Math.floor(Math.random() * encouragingWords.length)];
+
+            banner.classList.remove('hidden');
+            banner.classList.add('border-orange-500', 'bg-orange-50');
+            bannerMsg.className = "font-black text-sm text-orange-900";
+            bannerMsg.innerText = randomEncouragement;
+
+            setTimeout(() => {
+                banner.classList.add('hidden');
+                banner.classList.remove('border-orange-500', 'bg-orange-50');
+            }, 2300);
+        }
+
+        function triggerCarrotRain() {
+            const container = document.getElementById('carrot-rain-zone');
+            container.innerHTML = "";
+            
+            for (let i = 0; i < 30; i++) {
+                const drop = document.createElement('div');
+                drop.className = "carrot-rain text-xl select-none";
+                drop.innerText = "🥕";
+                drop.style.left = `${Math.random() * 100}%`;
+                drop.style.top = `${-Math.random() * 20}px`;
+                drop.style.animationDuration = `${1.2 + Math.random() * 1.5}s`;
+                container.appendChild(drop);
+            }
+
+            setTimeout(() => {
+                container.innerHTML = "";
+            }, 2800);
+        }
+
+        function endGame() {
+            clearInterval(globalTimerInterval);
+            clearInterval(questionTimerInterval);
+
+            document.getElementById('page-game').classList.add('hidden');
+            document.getElementById('page-result').classList.remove('hidden');
+
+            document.getElementById('result-student-name').innerText = `خرگوش باهوش: ${playerName}`;
+            
+            const finalPercent = Math.round((totalScore / activeQuestionsPool.length) * 100);
+            document.getElementById('result-percent').innerText = `${finalPercent}%`;
+            document.getElementById('result-fraction').innerText = `${totalScore} هویج از ${activeQuestionsPool.length} هویج`;
+
+            const messageText = document.getElementById('teacher-message');
+
+            if (finalPercent >= 80) {
+                messageText.innerText = "«عالی و بی‌نظیر بود! سرعت و هوشت مثل یک خرگوش قهرمان است و آقای قائدرحمتی به تو افتخار می‌کند!» ⭐🐰🥕";
+            } else if (finalPercent >= 50) {
+                messageText.innerText = "«تلاشت خیلی خوب بود، با تمرین بیشتر تمام هویج‌های مزرعه را مال خودت می‌کنی!» 😍🌸";
+            } else {
+                messageText.innerText = "«نیاز به مرور بیشتر لغات داری، یک بار دیگر پیش‌نمایش را بخوان و مسابقه را تکرار کن! 💪❤️";
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('page-result').classList.add('hidden');
+            document.getElementById('page-welcome').classList.remove('hidden');
+            document.getElementById('student-name').value = "";
+        }
+
+        // تلاش برای پخش خودکار هنگام باز شدن صفحه
+        window.addEventListener('DOMContentLoaded', () => {
+           bgMusic.play().then(() => {
+             isMusicPlaying = true;
+             document.getElementById('sound-toggle').innerHTML = "🎵";
+           }).catch(() => {
+               // اگر مرورگر اجازه نداد، با اولین کلیک کاربر پخش شود
+               const startMusicOnClick = () => {
+                 bgMusic.play().then(() => {
+                    isMusicPlaying = true;
+                    document.getElementById('sound-toggle').innerHTML = "🎵";
+                 });
+                 document.body.removeEventListener('click', startMusicOnClick);
+               };
+               document.body.addEventListener('click', startMusicOnClick);
+           });
+       });
+
+
+
+                 function showExitConfirm() {
+                   document.getElementById('exit-modal').classList.remove('hidden');
+                 }
+
+                 function hideExitConfirm() {
+                   document.getElementById('exit-modal').classList.add('hidden');
+                 }
+
+                 function exitToHome() {
+                   // بازی را غیرفعال کن
+                   gameActive = false;
+
+                   // متوقف کردن تایمرها
+                   clearInterval(globalTimerInterval);
+                   clearInterval(questionTimerInterval);
+                   globalTimerInterval = null;
+                   questionTimerInterval = null;
+    
+                   // جلوگیری از اجرای بقیه کدهای بازی
+                   isProcessingAnswer = true;
+
+                   // مخفی کردن مودال و صفحات
+                   document.getElementById('exit-modal').classList.add('hidden');
+                   document.getElementById('page-game').classList.add('hidden');
+                   document.getElementById('page-preview').classList.add('hidden');
+                   document.getElementById('page-result').classList.add('hidden');
+                   document.getElementById('page-welcome').classList.remove('hidden');
+
+                   // پاک کردن افکت‌ها
+                   document.getElementById('feedback-banner')?.classList.add('hidden');
+                   document.getElementById('flash-overlay')?.classList.remove('opacity-100');
+                 }
+
+    </script>
+</body>
+</html>
+
